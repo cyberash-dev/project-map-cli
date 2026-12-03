@@ -91,7 +91,7 @@ export function detectGoRouterRoutes(request: GoRouterRequest): GoRouterResult {
  * cannot honour, so it fails check mode on the code alone rather than waiting
  * for the bytes to drift.
  */
-function serveRootDiagnostic(symbol: string): Diagnostic {
+export function serveRootDiagnostic(symbol: string): Diagnostic {
 	return {
 		code: "serve_root_unresolved",
 		canonical_callee: symbol,
@@ -125,7 +125,7 @@ function methodMember(method: ValueIr): string {
 	return method.value.charAt(0) + method.value.slice(1).toLowerCase();
 }
 
-type Offsets = ReadonlyMap<string, ReturnType<typeof byteOffsetTable>>;
+export type Offsets = ReadonlyMap<string, ReturnType<typeof byteOffsetTable>>;
 
 /**
  * A member call on a proven router that named no route, and a mount whose
@@ -224,7 +224,7 @@ function anchoredHead(declared: string | undefined): readonly ValueIr[] | null {
 	return declared === undefined ? null : [{ kind: "literal", value: declared }];
 }
 
-function anchorOf(
+export function anchorOf(
 	node: SyntaxNode,
 	relPath: string,
 	offsets: Offsets,
@@ -237,7 +237,7 @@ function anchorOf(
 	};
 }
 
-function endpointDraft(
+export function endpointDraft(
 	path: ValueIr,
 	method: ValueIr,
 	anchor: SourceAnchor,

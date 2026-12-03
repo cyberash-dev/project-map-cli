@@ -5588,6 +5588,366 @@ test_obligation:
 ---
 ```
 
+```yaml
+---
+id: project-map:BEH-022
+type: Behavior
+lifecycle:
+  status: proposed
+partition_id: project-map
+title: detection — a declared route table anchors the records it returns
+given: |
+  - a configuration declaring `detect.inbound.route_tables[]` per
+    project-map:DLT-047
+  - an analysis unit holding the declaration each entry names
+when: detection runs over the analysis unit
+then: |
+  each entry resolves to exactly one function or method declaration, and
+  the value that declaration returns at the declared `result` index is
+  folded to the route records it holds.
+  The fold reads a slice or array literal whose element type resolves,
+  by import provenance, to the declared `record`, element by element; a
+  literal of the record type itself; a name the enclosing body binds,
+  every binding of that name contributing, so a table extended in a
+  branch holds the records of every branch; an `append` call, every
+  argument contributing; and a call whose callee the unit resolves, a
+  package-level function or a method reached through the receiver of
+  the enclosing method, whose own returned value is folded in turn. The
+  fold crosses at most three such call edges on one proof path, which is
+  the bound project-map:CTR-007 fixes, and carries a visited set, so a
+  cycle terminates.
+  Each record yields one endpoint fact per method it declares. The path
+  is the declared `mount` composed with the value of `path_field`,
+  folded by the value normalizer of project-map:CTR-007 and
+  canonicalized by its path grammar. The fold reads a string literal, a
+  concatenation, a constant of the enclosing package, and a constant of
+  a package the unit holds under an import. A record assigning no path
+  field holds the zero value of a string, as project-map:DLT-036 already
+  reads an unassigned field.
+  The method is read from the first of `method_fields` the record
+  assigns: a string literal is one method, a list literal of string
+  literals is one method each, and a method constant of the standard
+  library's `net/http`, resolved by import provenance, is the method it
+  names. A method the fold cannot prove, and a record assigning none of
+  the declared fields, yields one fact whose method is a typed hole.
+  A declared route table is a trust input of the same class as a serve
+  root under project-map:BEH-019: it names a position and a record type,
+  and the analysis proves the records at that position. It is structural
+  under project-map:INV-004: the record type is recognized by the import
+  path its qualifier resolves to and never by its spelling.
+negative_cases:
+  - the symbol resolves to no declaration, or to declarations in more
+    than one package of the unit => diagnostic serve_root_unresolved, and
+    that entry yields no fact
+  - the declared `result` index lies outside the declaration's result
+    arity => diagnostic serve_root_unresolved
+  - the followed value holds no record of the declared type =>
+    diagnostic serve_root_unresolved
+  - a literal whose type is spelled like the record and whose qualifier
+    resolves to another import path => no fact
+  - a path field holding a value the normalizer cannot fold => the fact
+    is emitted with its path a typed hole, never a guessed literal
+  - a record literal no declared function returns => no fact
+out_of_scope:
+  - the handler a record names, which stays typed
+    unknown(operation_mapping_unresolved)
+  - the reconciliation of a record's route against a served
+    specification, which project-map:CTR-006 governs
+applicability:
+  invariant_to_all_axes: true
+concurrency_model:
+  actor_concurrency: single_per_process
+  read_consistency: strong
+  idempotency: none
+  time_source: none
+data_scope: all_data
+policy_refs:
+  - project-map:POL-002
+  - project-map:POL-003
+test_obligation:
+  predicate: |
+    A fixture whose declared method returns a table literal, extends it
+    in a branch by one record and by the table another method returns,
+    yields every record of all three; a path written as a constant of
+    another package of the unit folds to its literal; a record declaring
+    a list of methods yields one fact per method; a standard-library
+    method constant yields the method it names; a same-spelled record of
+    another import path yields nothing; a record no declared function
+    returns yields nothing; and an entry naming a declaration the unit
+    does not hold raises serve_root_unresolved and fails check mode.
+  test_template: integration
+  boundary_classes:
+    - a table returned as a literal versus through a bound name
+    - a record appended in a branch
+    - a table spliced in from a method one call edge away
+    - a path literal versus a constant of another package
+    - one method as a string, as a list, as a standard-library constant
+    - a record assigning no method field
+    - a declared mount other than the root
+    - a symbol naming no declaration in the unit
+  failure_scenarios:
+    - a record recognized by the spelling of its type rather than by the
+      import path it resolves to
+    - one branch of a conditionally extended table silently dropped
+    - an unfoldable path rendered as the text of its expression
+    - serve_root_unresolved raised without failing check mode
+---
+```
+
+```yaml
+---
+id: project-map:DLT-047
+type: Delta
+lifecycle:
+  status: proposed
+partition_id: project-map
+title: a repository declares the function that returns its route table
+target_id: project-map:CTR-005
+kind: extend
+baseline_version: project-map:BL-001
+compatibility_action: ignore
+surface_impact:
+  - id: project-map:SUR-001
+    intended_version: "3.1.0"
+as_is: |
+  `detect.inbound` reaches a Go route only through a router value: a
+  constructor the unit resolves by import provenance and the members
+  called on it. A service built on a shared web framework registers
+  nothing that way. It returns a slice of route records from one
+  function, and the framework, which lies outside the analysis unit,
+  does the registering. The unit holds every path and every method as
+  literals and the analysis publishes none of them, so the endpoints
+  section of such a service is empty unless an OpenAPI inventory happens
+  to exist beside the code.
+to_be: |
+  `detect.inbound.route_tables[]` declares such a function. Each entry
+  carries `function`, `result` and `mount` with the meaning and the
+  validation project-map:DLT-039 gives the same three keys of a serve
+  root, and three keys of its own.
+  `function` additionally accepts a method, written as the
+  import-qualified package, the receiver type without its pointer, and
+  the method name, joined by dots.
+  `record` is the import-qualified struct type one route is written as.
+  `path_field` is the name of the field holding the route's path.
+  `method_fields` is a non-empty list of field names holding the HTTP
+  method; a field holding one string and a field holding a list of
+  strings are both read.
+  `record`, `path_field` and every member of `method_fields` name one
+  thing and carry no glob syntax.
+  Two entries agreeing on `(function, result, mount)` are a config-time
+  error.
+  The key is optional and defaults to the empty list, so a configuration
+  that does not carry it validates unchanged. A configuration carrying
+  it requires `repository_identity` the way every other detection key
+  does.
+migration_note: |
+  A configuration gains an optional key. No existing configuration
+  becomes invalid and no existing fact changes.
+tests_old_behavior: |
+  A configuration declaring routers and serve roots and no route table
+  still validates and resolves to an empty route-table list.
+tests_new_behavior: |
+  A `mount` that is not absolute, a `function` or a `record` carrying
+  glob syntax, an empty `method_fields`, and two entries agreeing on
+  `(function, result, mount)` are each config-time errors raised before
+  any build; a well-formed entry validates and reaches the analysis.
+---
+```
+
+```yaml
+---
+id: project-map:DLT-048
+type: Delta
+lifecycle:
+  status: proposed
+partition_id: project-map
+title: a conditional expression serves each application it chooses between
+target_id: project-map:BEH-021
+kind: extend
+baseline_version: project-map:BL-001
+compatibility_action: ignore
+surface_impact:
+  - id: project-map:SUR-003
+    intended_version: "3.1.0"
+as_is: |
+  project-map:BEH-021 resolves the application a serving call is handed
+  from a constructor call, or from a name the body binds to constructor
+  calls, one per branch of a statement. A body that chooses between two
+  applications in one conditional expression binds the name once, to an
+  expression that is not a call, and resolves to no class: the serving
+  call raises serve_root_unresolved and every route of both applications
+  is reported unanchored. The two spellings are one program, and a
+  service written in the shorter one publishes no route at all.
+to_be: |
+  A conditional expression contributes the application of each of its
+  two arms, wherever project-map:BEH-021 reads a constructor call: as
+  the argument of the serving call and as the value a binding assigns.
+  An arm that is itself a conditional expression, or is parenthesized,
+  is read the same way. The condition is never read, and neither arm
+  wins over the other, which is what project-map:BEH-021 already fixes
+  for a name bound in several branches.
+migration_note: |
+  A repository whose serving call resolved before is unchanged. One
+  whose application is chosen by a conditional expression gains the
+  routes of both applications and loses the serve_root_unresolved
+  diagnostic that call raised, so its fact set grows and no existing
+  fact id changes.
+tests_old_behavior: |
+  A serving call handed a constructor, and one handed a name bound in
+  two statement branches, still anchor what they anchored.
+tests_new_behavior: |
+  A serving call handed a name bound to a conditional expression over
+  two constructors anchors the collections of both applications and
+  raises no serve_root_unresolved.
+---
+```
+
+```yaml
+---
+id: project-map:BEH-023
+type: Behavior
+lifecycle:
+  status: proposed
+partition_id: project-map
+title: detection — a declared registrar anchors the routes registered on the router it is handed
+given: |
+  - a configuration declaring `detect.inbound.registrars[]` per
+    project-map:DLT-049
+  - an analysis unit holding the declaration each entry names
+when: detection runs over the analysis unit
+then: |
+  each entry resolves to exactly one function or method declaration. The
+  declared parameter, or its declared field, is a router where its
+  declared type resolves, by import provenance, to the router or the
+  route group of the built-in Echo adapter; the type of a field is read
+  from the struct the parameter's type names, through the imports of the
+  package that declares it.
+  That value is anchored at the declared `mount`. Inside the body, a
+  group derived from an anchored router by the adapter's grouping member
+  is anchored at its parent's prefix composed with the member's first
+  argument, whether the group is bound to a name or used in place, and a
+  name is read as the group its nearest preceding binding gave it.
+  A call of one of the adapter's verb members on an anchored router is a
+  registration: its method is the verb, and its route is the anchored
+  prefix composed with the first argument, folded by the value
+  normalizer of project-map:CTR-007, with the constants
+  project-map:BEH-022 reads, and canonicalized by its path grammar. The
+  member registering under an explicit method reads the method from its
+  first argument and the path from its second; the member registering
+  for every method yields one fact whose method is a typed hole.
+  A call whose callee the unit resolves and which is handed the declared
+  parameter, or an anchored router, is entered, and the registrations of
+  that body are composed under the prefix the argument carried. The
+  follow crosses at most three such call edges on one proof path, the
+  bound project-map:CTR-007 fixes, and carries a visited set.
+  A declared registrar is a trust input of the same class as a serve
+  root under project-map:BEH-019. It is structural under
+  project-map:INV-004: the router is recognized by the import path its
+  declared type resolves to, and a member is read as a registration
+  only on a value proven to be that router.
+negative_cases:
+  - the symbol resolves to no declaration, or to declarations in more
+    than one package of the unit => diagnostic serve_root_unresolved, and
+    that entry yields no fact
+  - the `param` index lies outside the declaration's parameters, or the
+    declared type does not resolve to the adapter's router =>
+    diagnostic serve_root_unresolved
+  - the body and the bodies it reaches register nothing => diagnostic
+    serve_root_unresolved
+  - a same-named member called on a value that is not an anchored router
+    => no fact
+  - a path argument the normalizer cannot fold => the fact is emitted
+    with its path a typed hole
+out_of_scope:
+  - a router the unit constructs and returns, which project-map:BEH-019
+    governs
+  - the handler a registration names, which stays typed
+    unknown(operation_mapping_unresolved)
+applicability:
+  invariant_to_all_axes: true
+concurrency_model:
+  actor_concurrency: single_per_process
+  read_consistency: strong
+  idempotency: none
+  time_source: none
+data_scope: all_data
+policy_refs:
+  - project-map:POL-002
+  - project-map:POL-003
+test_obligation:
+  predicate: |
+    A fixture whose declared function receives the router as a field of
+    its parameter and hands that parameter to two helpers yields every
+    registration of both helpers; a group of a group composes both
+    prefixes; a framework parameter in a path is canonicalized; a
+    same-named member on a value that is not the router yields nothing;
+    and an entry whose parameter is not a router raises
+    serve_root_unresolved and fails check mode.
+  test_template: integration
+  boundary_classes:
+    - the router as the parameter itself versus as a field of it
+    - a registration on the router, on a group, on a group of a group
+    - a group used in place rather than bound to a name
+    - a helper one call edge away handed the parameter
+    - the explicit-method member and the every-method member
+    - a same-named member on an unrelated value
+    - a parameter whose type is not the adapter's router
+  failure_scenarios:
+    - a registration read off a member name on an unproven receiver
+    - a nested group publishing only its own prefix
+    - serve_root_unresolved raised without failing check mode
+---
+```
+
+```yaml
+---
+id: project-map:DLT-049
+type: Delta
+lifecycle:
+  status: proposed
+partition_id: project-map
+title: a repository declares the function its router is handed to
+target_id: project-map:CTR-005
+kind: extend
+baseline_version: project-map:BL-001
+compatibility_action: ignore
+surface_impact:
+  - id: project-map:SUR-001
+    intended_version: "3.1.0"
+as_is: |
+  A serve root under project-map:DLT-039 names a declaration that
+  returns its router, so the analysis follows the value from its
+  construction. A service whose router is constructed by a framework
+  outside the analysis unit never returns one: the router arrives as a
+  parameter, or as a field of a parameter, of the function that
+  registers the routes. No declaration of the unit returns it, no
+  constructor is in sight, and every registration written against it is
+  invisible.
+to_be: |
+  `detect.inbound.registrars[]` declares such a function. Each entry
+  carries `function` and `mount` with the meaning and the validation
+  project-map:DLT-047 gives them, `param`, the non-negative index of the
+  parameter the router arrives through, and `field`, the name of the
+  field of that parameter holding the router, or null where the
+  parameter is the router itself.
+  `field` names one field and carries no glob syntax. Two entries
+  agreeing on `(function, param, field, mount)` are a config-time error.
+  The key is optional and defaults to the empty list, so a configuration
+  that does not carry it validates unchanged.
+migration_note: |
+  A configuration gains an optional key. No existing configuration
+  becomes invalid and no existing fact changes.
+tests_old_behavior: |
+  A configuration declaring no registrar still validates and resolves to
+  an empty registrar list.
+tests_new_behavior: |
+  A `mount` that is not absolute, a negative `param`, a `field` carrying
+  glob syntax, and two entries agreeing on every key are each
+  config-time errors raised before any build; a well-formed entry
+  validates and reaches the analysis.
+---
+```
+
 ---
 
 ## 16. Implementation bindings

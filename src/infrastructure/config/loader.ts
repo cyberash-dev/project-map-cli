@@ -268,6 +268,20 @@ function resolveDetect(raw: ConfigFile): DetectConfig {
 				result: entry.result,
 				mount: entry.mount,
 			})),
+			routeTables: raw.detect.inbound.route_tables.map((entry) => ({
+				function: entry.function,
+				result: entry.result,
+				mount: entry.mount,
+				record: entry.record,
+				pathField: entry.path_field,
+				methodFields: entry.method_fields,
+			})),
+			registrars: raw.detect.inbound.registrars.map((entry) => ({
+				function: entry.function,
+				param: entry.param,
+				field: entry.field,
+				mount: entry.mount,
+			})),
 		},
 		outbound: {
 			sinks: raw.detect.outbound.sinks.map(resolveSink),

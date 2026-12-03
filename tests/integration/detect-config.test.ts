@@ -212,6 +212,164 @@ describe("declared entry points", () => {
 	});
 });
 
+describe("a declared route table", () => {
+	let workspace: Workspace;
+
+	beforeEach(async () => {
+		workspace = await createWorkspace();
+	});
+	afterEach(async () => {
+		await workspace.dispose();
+	});
+
+	/* @covers project-map:DLT-047 */
+	it("defaults to no route table", async () => {
+		const config = await loadYaml(workspace.dir, serveRootYaml());
+
+		expect(config.detect.inbound.routeTables).toEqual([]);
+	});
+
+	/* @covers project-map:DLT-047 */
+	it("resolves a well-formed entry", async () => {
+		const config = await loadYaml(workspace.dir, routeTableYaml());
+
+		expect(config.detect.inbound.routeTables).toEqual([
+			{
+				function: "internal/api.app.GetRoutes",
+				result: 0,
+				mount: "/api",
+				record: "example.org/framework/webapp.Route",
+				pathField: "Path",
+				methodFields: ["Method", "Methods"],
+			},
+		]);
+	});
+
+	/* @covers project-map:DLT-047 */
+	it.each([
+		["a relative mount", { mount: "api" }, /absolute prefix/],
+		["a function carrying a glob", { fn: "internal/api.*" }, /no glob/],
+		["a record carrying a glob", { record: "webapp.Rou*" }, /no glob/],
+		["an empty method field list", { methodFields: "[]" }, /method_fields/],
+	])("rejects %s", async (_case, overrides, message) => {
+		await expect(
+			loadYaml(workspace.dir, routeTableYaml(overrides)),
+		).rejects.toThrow(message);
+	});
+
+	/* @covers project-map:DLT-047 */
+	it("rejects two entries declaring one exposure twice", async () => {
+		await expect(
+			loadYaml(workspace.dir, `${routeTableYaml()}${routeTableEntry()}`),
+		).rejects.toThrow(/twice/);
+	});
+});
+
+describe("a declared registrar", () => {
+	let workspace: Workspace;
+
+	beforeEach(async () => {
+		workspace = await createWorkspace();
+	});
+	afterEach(async () => {
+		await workspace.dispose();
+	});
+
+	/* @covers project-map:DLT-049 */
+	it("defaults to no registrar", async () => {
+		const config = await loadYaml(workspace.dir, serveRootYaml());
+
+		expect(config.detect.inbound.registrars).toEqual([]);
+	});
+
+	/* @covers project-map:DLT-049 */
+	it("resolves a well-formed entry and defaults the field to null", async () => {
+		const config = await loadYaml(workspace.dir, registrarYaml());
+
+		expect(config.detect.inbound.registrars).toEqual([
+			{
+				function: "internal/api.Register",
+				param: 0,
+				field: null,
+				mount: "/api",
+			},
+		]);
+	});
+
+	/* @covers project-map:DLT-049 */
+	it.each([
+		["a relative mount", { mount: "api" }, /absolute prefix/],
+		["a negative parameter index", { param: "-1" }, /param/],
+		["a field carrying a glob", { field: "Ech*" }, /no glob/],
+	])("rejects %s", async (_case, overrides, message) => {
+		await expect(
+			loadYaml(workspace.dir, registrarYaml(overrides)),
+		).rejects.toThrow(message);
+	});
+
+	/* @covers project-map:DLT-049 */
+	it("rejects two entries agreeing on every key", async () => {
+		await expect(
+			loadYaml(workspace.dir, `${registrarYaml()}${registrarEntry()}`),
+		).rejects.toThrow(/twice/);
+	});
+});
+
+type RegistrarOverrides = {
+	readonly mount?: string;
+	readonly param?: string;
+	readonly field?: string;
+};
+
+function registrarEntry(overrides: RegistrarOverrides = {}): string {
+	return [
+		'      - function: "internal/api.Register"',
+		`        param: ${overrides.param ?? "0"}`,
+		`        mount: "${overrides.mount ?? "/api"}"`,
+		...(overrides.field === undefined
+			? []
+			: [`        field: "${overrides.field}"`]),
+		"",
+	].join("\n");
+}
+
+function registrarYaml(overrides: RegistrarOverrides = {}): string {
+	return [
+		MINIMAL,
+		"repository_identity: sample/one\n",
+		"detect:\n  inbound:\n    registrars:\n",
+		registrarEntry(overrides),
+	].join("");
+}
+
+type RouteTableOverrides = {
+	readonly fn?: string;
+	readonly mount?: string;
+	readonly record?: string;
+	readonly methodFields?: string;
+};
+
+function routeTableEntry(overrides: RouteTableOverrides = {}): string {
+	return [
+		`      - function: "${overrides.fn ?? "internal/api.app.GetRoutes"}"`,
+		"        result: 0",
+		`        mount: "${overrides.mount ?? "/api"}"`,
+		`        record: "${overrides.record ?? "example.org/framework/webapp.Route"}"`,
+		"        path_field: Path",
+		`        method_fields: ${overrides.methodFields ?? "[Method, Methods]"}`,
+		"",
+	].join("\n");
+}
+
+function routeTableYaml(overrides: RouteTableOverrides = {}): string {
+	return [
+		MINIMAL,
+		"repository_identity: sample/one\n",
+		"detect:\n  inbound:\n    route_tables:\n",
+		routeTableEntry(overrides),
+	].join("");
+}
+
 type ServeRootOverrides = {
 	readonly fn?: string;
 	readonly result?: string;

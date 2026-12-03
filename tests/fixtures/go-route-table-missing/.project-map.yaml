@@ -1,0 +1,31 @@
+project:
+  name: go-route-table-missing
+  language: go
+
+repository_identity: sample/go-route-table-missing
+
+sections: []
+
+analysis_unit:
+  sources:
+    include: ["**/*.go"]
+
+detect:
+  inbound:
+    route_tables:
+      - function: "sample/internal/api.app.NoSuchRoutes"
+        result: 0
+        mount: "/"
+        record: "example.org/framework/webapp.Route"
+        path_field: Path
+        method_fields: [Method]
+      - function: "sample/internal/api.ForeignRoutes"
+        result: 0
+        mount: "/"
+        record: "example.org/framework/webapp.Route"
+        path_field: Path
+        method_fields: [Method]
+
+output:
+  markdown: PROJECT_MAP.md
+  facts: .project-map/facts.json

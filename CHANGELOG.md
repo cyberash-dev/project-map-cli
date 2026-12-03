@@ -4,6 +4,41 @@ Notable changes per release. Versions follow semver over the CLI's observable
 behaviour; the four published surfaces carry their own versions, listed under
 each release.
 
+## 3.1.0
+
+Surfaces: `project-map/cli` 3.1.0 · `project-map/map-document` 3.1.0 ·
+`project-map/detection-facts` 3.1.0 · `project-map/package` 1.0.0.
+
+### Added
+
+- **A Go service declares the function that returns its route table.**
+  `detect.inbound.route_tables[]` names a function or a method, the index of
+  the returned value, the absolute prefix it is exposed under, the struct type
+  one route is written as, and the fields holding its path and method. Every
+  record the returned value holds becomes an endpoint: through a slice
+  literal, a name bound in several branches, `append`, and a call the unit
+  resolves within three edges. This is what a service built on a shared web
+  framework needs, where the framework registers the routes and lies outside
+  the analysis unit. An entry that proves no record raises
+  `serve_root_unresolved`, which fails `build --check`.
+
+- **A Go service declares the function its router is handed to.**
+  `detect.inbound.registrars[]` names a function or a method, the parameter
+  the router arrives through, the field of that parameter holding it, and the
+  absolute prefix it is exposed under. This first adapter reads Echo: verb
+  members, `Add`, `Any`, and groups nested to any depth, on the router itself
+  and in every helper the unit resolves within three edges. The router is
+  proven by the import path its declared type resolves to. An entry that
+  proves no registration raises `serve_root_unresolved`.
+
+### Fixed
+
+- **A conditional expression serves each application it chooses between.** A
+  Python body binding `app = Internal() if flag else Public()` resolved to no
+  application, so the serving call raised `serve_root_unresolved` and every
+  route of both was unanchored. Each arm now contributes its application, the
+  way a name bound in two statement branches already did.
+
 ## 3.0.0
 
 Surfaces: `project-map/cli` 3.0.0 · `project-map/map-document` 3.1.0 ·

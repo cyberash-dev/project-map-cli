@@ -1,0 +1,26 @@
+project:
+  name: go-route-table
+  language: go
+
+repository_identity: sample/go-route-table
+
+sections:
+  - endpoints
+
+analysis_unit:
+  sources:
+    include: ["**/*.go"]
+
+detect:
+  inbound:
+    route_tables:
+      - function: "sample/internal/api.app.GetRoutes"
+        result: 0
+        mount: "/api"
+        record: "example.org/framework/webapp.Route"
+        path_field: Path
+        method_fields: [Method, Methods]
+
+output:
+  markdown: PROJECT_MAP.md
+  facts: .project-map/facts.json

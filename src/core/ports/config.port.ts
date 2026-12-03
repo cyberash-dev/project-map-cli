@@ -120,6 +120,30 @@ export type IdentityPreserving = {
 	readonly binds: "closure_arg0_param0" | null;
 };
 
+/**
+ * A declaration returning the route records a framework outside the analysis
+ * unit registers. `function` names a package-level function or a method.
+ */
+export type RouteTable = {
+	readonly function: string;
+	readonly result: number;
+	readonly mount: string;
+	readonly record: string;
+	readonly pathField: string;
+	readonly methodFields: readonly string[];
+};
+
+/**
+ * A declaration handed a router the analysis unit never constructs. `field`
+ * is null where the parameter is the router itself.
+ */
+export type Registrar = {
+	readonly function: string;
+	readonly param: number;
+	readonly field: string | null;
+	readonly mount: string;
+};
+
 export type DeclaredRouter = {
 	readonly dsl: string;
 	readonly pathArg: Selector;
@@ -193,6 +217,8 @@ export type DetectConfig = {
 	readonly inbound: {
 		readonly routers: readonly DeclaredRouter[];
 		readonly serveRoots: readonly ServeRoot[];
+		readonly routeTables: readonly RouteTable[];
+		readonly registrars: readonly Registrar[];
 	};
 	readonly outbound: {
 		readonly sinks: readonly DeclaredSink[];

@@ -1,0 +1,28 @@
+project:
+  name: go-registrar
+  language: go
+
+repository_identity: sample/go-registrar
+
+sections:
+  - endpoints
+
+analysis_unit:
+  sources:
+    include: ["**/*.go"]
+
+detect:
+  inbound:
+    registrars:
+      - function: "sample/internal/api.RegisterAll"
+        param: 0
+        field: Echo
+        mount: "/svc"
+      - function: "sample/internal/api.RegisterAdmin"
+        param: 0
+        field: null
+        mount: "/admin"
+
+output:
+  markdown: PROJECT_MAP.md
+  facts: .project-map/facts.json

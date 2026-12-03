@@ -126,3 +126,22 @@ describe("what a serving call leaves unanchored", () => {
 		expect(await pathsOf(dir)).toEqual(["{unknown:unanchored_router}"]);
 	});
 });
+
+describe("a serving call handed a conditional expression", () => {
+	/* @covers project-map:DLT-048 */
+	it("anchors the application of each arm", async () => {
+		const dir = await built("python-serve-conditional");
+
+		expect((await pathsOf(dir)).sort()).toEqual([
+			"/internal/orders",
+			"/public/orders",
+		]);
+	});
+
+	/* @covers project-map:DLT-048 */
+	it("raises no unresolved serve root", async () => {
+		const dir = await built("python-serve-conditional");
+
+		expect(await diagnosticsOf(dir)).toEqual([]);
+	});
+});

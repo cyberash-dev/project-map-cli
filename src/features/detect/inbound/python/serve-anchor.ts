@@ -142,14 +142,38 @@ function servedClasses(
 	if (target === undefined) {
 		return [];
 	}
-	if (target.type === "call") {
-		const constructed = constructedClass(target, view, modules);
-		return constructed === null ? [] : [constructed];
-	}
 	if (target.type !== "identifier") {
-		return [];
+		return constructedClasses(target, view, modules);
 	}
 	return boundClasses(target.text, call, view, modules);
+}
+
+/**
+ * The applications an expression constructs. A conditional expression chooses
+ * between its arms at run time, so each arm contributes and the condition is
+ * never read.
+ */
+function constructedClasses(
+	node: SyntaxNode,
+	view: AnchorModuleView,
+	modules: Modules,
+): readonly ClassRef[] {
+	if (node.type === "call") {
+		const constructed = constructedClass(node, view, modules);
+		return constructed === null ? [] : [constructed];
+	}
+	if (node.type === "parenthesized_expression") {
+		return node.namedChildren.flatMap((inner) =>
+			constructedClasses(inner, view, modules),
+		);
+	}
+	if (node.type !== "conditional_expression") {
+		return [];
+	}
+	const [whenTrue, , whenFalse] = node.namedChildren;
+	return [whenTrue, whenFalse].flatMap((arm) =>
+		arm === undefined ? [] : constructedClasses(arm, view, modules),
+	);
 }
 
 function constructedClass(
@@ -181,13 +205,10 @@ function boundClasses(
 	)) {
 		const left = assignment.childForFieldName("left");
 		const right = assignment.childForFieldName("right");
-		if (left?.text !== name || right === null || right.type !== "call") {
+		if (left?.text !== name || right === null) {
 			continue;
 		}
-		const constructed = constructedClass(right, view, modules);
-		if (constructed !== null) {
-			found.push(constructed);
-		}
+		found.push(...constructedClasses(right, view, modules));
 	}
 	return found;
 }

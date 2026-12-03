@@ -50,6 +50,40 @@ const ServeRootSchema = z.object({
 
 type ServeRootEntry = z.infer<typeof ServeRootSchema>;
 
+const NO_GLOB = "names one symbol and carries no glob";
+
+function hasNoGlob(symbol: string): boolean {
+	return !/[*?[\]]/.test(symbol);
+}
+
+/**
+ * A function returning the records a framework outside the unit registers.
+ * The anchor keys carry the validation of a serve root; the rest names the
+ * record type and the fields a route is read from.
+ */
+const RouteTableSchema = ServeRootSchema.extend({
+	record: z
+		.string()
+		.min(1)
+		.refine(hasNoGlob, { message: `a route_tables \`record\` ${NO_GLOB}` }),
+	path_field: z
+		.string()
+		.min(1)
+		.refine(hasNoGlob, { message: `a route_tables \`path_field\` ${NO_GLOB}` }),
+	method_fields: z
+		.array(
+			z
+				.string()
+				.min(1)
+				.refine(hasNoGlob, {
+					message: `a route_tables \`method_fields\` member ${NO_GLOB}`,
+				}),
+		)
+		.min(1, {
+			message: "route_tables `method_fields` names at least one field",
+		}),
+});
+
 function duplicateServeRoot(
 	entries: readonly ServeRootEntry[],
 	ctx: z.RefinementCtx,
@@ -61,7 +95,7 @@ function duplicateServeRoot(
 			ctx.addIssue({
 				code: "custom",
 				path: [index],
-				message: `serve_roots declares ${entry.function} at ${entry.mount} twice`,
+				message: `${entry.function} is declared at ${entry.mount} twice`,
 			});
 		}
 		seen.add(key);
@@ -99,6 +133,36 @@ const SinkSchema = z.object({
 		.nullable()
 		.default(null),
 });
+
+const RegistrarSchema = z.object({
+	function: ServeRootSchema.shape.function,
+	mount: ServeRootSchema.shape.mount,
+	param: z.number().int().min(0),
+	field: z
+		.string()
+		.min(1)
+		.refine(hasNoGlob, { message: `a registrars \`field\` ${NO_GLOB}` })
+		.nullable()
+		.default(null),
+});
+
+function duplicateRegistrar(
+	entries: readonly z.infer<typeof RegistrarSchema>[],
+	ctx: z.RefinementCtx,
+): void {
+	const seen = new Set<string>();
+	entries.forEach((entry, index) => {
+		const key = `${entry.function}#${entry.param}#${entry.field ?? ""}#${entry.mount}`;
+		if (seen.has(key)) {
+			ctx.addIssue({
+				code: "custom",
+				path: [index],
+				message: `${entry.function} is declared at ${entry.mount} twice`,
+			});
+		}
+		seen.add(key);
+	});
+}
 
 export const ConfigFileSchema = z
 	.object({
@@ -245,6 +309,14 @@ export const ConfigFileSchema = z
 							.array(ServeRootSchema)
 							.default([])
 							.superRefine(duplicateServeRoot),
+						route_tables: z
+							.array(RouteTableSchema)
+							.default([])
+							.superRefine(duplicateServeRoot),
+						registrars: z
+							.array(RegistrarSchema)
+							.default([])
+							.superRefine(duplicateRegistrar),
 						routers: z
 							.array(
 								z.object({
@@ -265,7 +337,12 @@ export const ConfigFileSchema = z
 							)
 							.default([]),
 					})
-					.default({ routers: [], serve_roots: [] }),
+					.default({
+						routers: [],
+						serve_roots: [],
+						route_tables: [],
+						registrars: [],
+					}),
 				outbound: z
 					.object({
 						sinks: z.array(SinkSchema).default([]),
@@ -290,7 +367,12 @@ export const ConfigFileSchema = z
 			})
 			.default({
 				unclassified_baseline: null,
-				inbound: { routers: [], serve_roots: [] },
+				inbound: {
+					routers: [],
+					serve_roots: [],
+					route_tables: [],
+					registrars: [],
+				},
 				outbound: { sinks: [], registry: [], module_ids: [] },
 			}),
 		analysis_unit: z
@@ -325,6 +407,8 @@ function requireIdentityWhereFactsAreEmitted(
 			inbound: {
 				routers: readonly unknown[];
 				serve_roots: readonly unknown[];
+				route_tables: readonly unknown[];
+				registrars: readonly unknown[];
 			};
 			outbound: {
 				sinks: readonly unknown[];
@@ -343,6 +427,8 @@ function requireIdentityWhereFactsAreEmitted(
 		document.openapi.consumes.length > 0 ||
 		document.detect.inbound.routers.length > 0 ||
 		document.detect.inbound.serve_roots.length > 0 ||
+		document.detect.inbound.route_tables.length > 0 ||
+		document.detect.inbound.registrars.length > 0 ||
 		document.detect.outbound.sinks.length > 0 ||
 		document.detect.outbound.registry.length > 0 ||
 		document.detect.outbound.module_ids.length > 0;

@@ -47,15 +47,17 @@ The reworked detection behind `endpoints` / `interactions` recognises code by
 import provenance and declared configuration, never by identifier names. It
 replaced the prior name-shaped extractors in 1.0.0.
 
-| Mechanism                | Python                                     | Go                                         |
-| ------------------------ | ------------------------------------------ | ------------------------------------------ |
-| Inbound, from a spec     | `openapi.serves[]` — any language          | same                                       |
-| Inbound, from code       | declaration DSL (`detect.inbound.routers`) | router values: chi, `net/http.ServeMux`    |
-| Inbound, serve anchor    | derived from `aiohttp.web.run_app`         | declared in `detect.inbound.serve_roots[]` |
-| Outbound, generated      | `openapi.consumes[]` modules               | —                                          |
-| Outbound, transport      | requests, aiohttp, httpx, urllib3          | —                                          |
-| Outbound, declared sink  | `detect.outbound.sinks[]`                  | `detect.outbound.sinks[]`                  |
-| Outbound, shared library | `detect.outbound.module_ids[]`             | —                                          |
+| Mechanism                | Python                                     | Go                                               |
+| ------------------------ | ------------------------------------------ | ------------------------------------------------ |
+| Inbound, from a spec     | `openapi.serves[]` — any language          | same                                             |
+| Inbound, from code       | declaration DSL (`detect.inbound.routers`) | router values: chi, `net/http.ServeMux`          |
+| Inbound, serve anchor    | derived from `aiohttp.web.run_app`         | declared in `detect.inbound.serve_roots[]`       |
+| Inbound, registrar       | —                                          | declared in `detect.inbound.registrars[]` (Echo) |
+| Inbound, route table     | —                                          | declared in `detect.inbound.route_tables[]`      |
+| Outbound, generated      | `openapi.consumes[]` modules               | —                                                |
+| Outbound, transport      | requests, aiohttp, httpx, urllib3          | —                                                |
+| Outbound, declared sink  | `detect.outbound.sinks[]`                  | `detect.outbound.sinks[]`                        |
+| Outbound, shared library | `detect.outbound.module_ids[]`             | —                                                |
 
 ## Architecture
 
@@ -314,6 +316,18 @@ detect:
       - function: "example-org/my-service/internal/api.NewRouter"
         result: 0 # which returned value is the router
         mount: "/" # the absolute prefix it is exposed under
+    route_tables: # Go only: a function returning the records a framework registers
+      - function: "example-org/my-service/internal/api.app.GetRoutes" # or pkg.Func
+        result: 0
+        mount: "/"
+        record: "example-org/framework/webapp.Route" # the struct one route is
+        path_field: Path
+        method_fields: [Method, Methods] # a string or a list of strings
+    registrars: # Go only: a function handed a router the framework built (Echo)
+      - function: "example-org/my-service/internal/api.RegisterRoutes"
+        param: 0 # the parameter the router arrives through
+        field: Echo # its field holding the router; omit when it is the router
+        mount: "/"
     routers:
       - dsl: "routing_dsl.PrefixedUrl" # matched by import origin, not name
         path_arg: { kind: arg, selector: 0 }
@@ -359,6 +373,16 @@ is composed only downward from a serve anchor.
   router, and the absolute prefix it is exposed under. The returned value is
   followed through up to three statically resolved call edges, so a root built
   two calls below the declared symbol still anchors.
+- **Go, a route table.** A service whose framework does the registering
+  returns its routes as a slice of records. `route_tables[]` names that
+  function and the record type; each record the returned value holds, through
+  a literal, a name bound in several branches, `append` and a call resolved
+  within three edges, composes its route under the declared `mount`.
+- **Go, a registrar.** A service whose router is built by a framework never
+  returns one: it arrives as a parameter of the function registering the
+  routes. `registrars[]` names that function and the parameter, or its field,
+  and the routes registered on the Echo router or on any group derived from
+  it compose under the declared `mount`.
 - **Python** needs no configuration. A call resolving by import provenance to
   `aiohttp.web.run_app` is the anchor; the application classes each branch of
   the binding constructs are resolved, and the route collections their class

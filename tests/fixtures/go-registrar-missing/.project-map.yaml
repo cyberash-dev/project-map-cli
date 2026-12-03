@@ -1,0 +1,23 @@
+project:
+  name: go-registrar-missing
+  language: go
+
+repository_identity: sample/go-registrar-missing
+
+sections: []
+
+analysis_unit:
+  sources:
+    include: ["**/*.go"]
+
+detect:
+  inbound:
+    registrars:
+      - function: "sample/internal/api.Register"
+        param: 0
+        field: null
+        mount: "/"
+
+output:
+  markdown: PROJECT_MAP.md
+  facts: .project-map/facts.json

@@ -423,6 +423,8 @@ function hasDetectionInput(config: ResolvedConfig): boolean {
 		config.openapi.serves.length > 0 ||
 		config.openapi.consumes.length > 0 ||
 		config.detect.inbound.routers.length > 0 ||
+		config.detect.inbound.routeTables.length > 0 ||
+		config.detect.inbound.registrars.length > 0 ||
 		config.detect.outbound.sinks.length > 0 ||
 		config.detect.outbound.registry.length > 0 ||
 		config.detect.outbound.moduleIds.length > 0

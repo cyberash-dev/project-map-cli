@@ -51,7 +51,7 @@ export function resolveServeRoot(
 }
 
 /** Go returns a tuple; a bare type is a signature of arity one. */
-function carriesResult(declaration: SyntaxNode, index: number): boolean {
+export function carriesResult(declaration: SyntaxNode, index: number): boolean {
 	const result = declaration.childForFieldName("result");
 	if (result === null) {
 		return false;
