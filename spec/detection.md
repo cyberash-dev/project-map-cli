@@ -55,7 +55,7 @@ lifecycle:
     scope: first-time-approval
 partition_id: project-map
 name: project-map/detection-facts
-version: "3.0.0"
+version: "3.1.0"
 boundary_type: generated_published_artifact
 members:
   - project-map:CTR-006
@@ -5593,7 +5593,13 @@ test_obligation:
 id: project-map:BEH-022
 type: Behavior
 lifecycle:
-  status: proposed
+  status: approved
+  approval_record:
+    owner_role: tech-lead
+    approver_identity: cyberash
+    timestamp: 2026-12-03T20:03:18.582Z
+    change_request: read the routes a Go service hands to its framework
+    scope: first-time-approval
 partition_id: project-map
 title: detection — a declared route table anchors the records it returns
 given: |
@@ -5699,7 +5705,13 @@ test_obligation:
 id: project-map:DLT-047
 type: Delta
 lifecycle:
-  status: proposed
+  status: approved
+  approval_record:
+    owner_role: tech-lead
+    approver_identity: cyberash
+    timestamp: 2026-12-03T20:03:18.697Z
+    change_request: read the routes a Go service hands to its framework
+    scope: first-time-approval
 partition_id: project-map
 title: a repository declares the function that returns its route table
 target_id: project-map:CTR-005
@@ -5759,7 +5771,13 @@ tests_new_behavior: |
 id: project-map:DLT-048
 type: Delta
 lifecycle:
-  status: proposed
+  status: approved
+  approval_record:
+    owner_role: tech-lead
+    approver_identity: cyberash
+    timestamp: 2026-12-03T20:03:18.762Z
+    change_request: read the routes a Go service hands to its framework
+    scope: first-time-approval
 partition_id: project-map
 title: a conditional expression serves each application it chooses between
 target_id: project-map:BEH-021
@@ -5807,7 +5825,13 @@ tests_new_behavior: |
 id: project-map:BEH-023
 type: Behavior
 lifecycle:
-  status: proposed
+  status: approved
+  approval_record:
+    owner_role: tech-lead
+    approver_identity: cyberash
+    timestamp: 2026-12-03T20:03:18.638Z
+    change_request: read the routes a Go service hands to its framework
+    scope: first-time-approval
 partition_id: project-map
 title: detection — a declared registrar anchors the routes registered on the router it is handed
 given: |
@@ -5904,7 +5928,13 @@ test_obligation:
 id: project-map:DLT-049
 type: Delta
 lifecycle:
-  status: proposed
+  status: approved
+  approval_record:
+    owner_role: tech-lead
+    approver_identity: cyberash
+    timestamp: 2026-12-03T20:03:18.826Z
+    change_request: read the routes a Go service hands to its framework
+    scope: first-time-approval
 partition_id: project-map
 title: a repository declares the function its router is handed to
 target_id: project-map:CTR-005
