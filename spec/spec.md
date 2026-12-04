@@ -157,8 +157,8 @@ coverage_evidence:
       Files under tests/ are inside scope so the token reacts to a
       change in the evidence, but they implement no normative ID and are
       therefore claimed by no Implementation binding footprint.
-freshness_token: 2e5762f27ca85906fd5a9834516a7645b07e64e3894d56ebf343935478603e0e
-baseline_commit_sha: 6becca673211cea161706145c4e2cbeb105b3aa0
+freshness_token: b55ca179c682f45e1a84514eebc4f8810936465b9d64389f3dbab6383e3dcba6
+baseline_commit_sha: a84b998f804850a668ba3caa1a6ed245d561d425
 mechanism: git_tree_hash_v1
 notes: |
   The baseline carries no preserved as-is behavior by itself (SDD §6.3).
