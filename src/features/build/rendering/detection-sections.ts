@@ -71,7 +71,7 @@ function renderOutbound(
 			facts.map((fact) => [
 				codeCell(fact.owner_operation),
 				codeCell(render(methodOf(fact))),
-				codeCell(render(pathOf(fact))),
+				codeCell(routeOf(fact)),
 				codeCell(destinationOf(fact)),
 			]),
 		),
@@ -99,10 +99,26 @@ function destinationOf(fact: OutboundOperationFact): string {
 	if (destination === undefined) {
 		return "";
 	}
-	if (destination.kind === "unknown") {
-		return `unknown(${destination.reason})`;
+	if (destination.kind !== "unknown") {
+		return render(destination.ref);
 	}
-	return render(destination.ref);
+	return fact.module_id === null
+		? `unknown(${destination.reason})`
+		: `module(${fact.module_id})`;
+}
+
+/**
+ * A consumer half of project-map:BEH-012 holds no route of its own: what it
+ * proves is the library operation it calls, so that is what the cell names.
+ */
+function routeOf(fact: OutboundOperationFact): string {
+	const path = pathOf(fact);
+	const callee = fact.callee_operation;
+	const isInLibrary =
+		path?.kind === "unknown" && path.reason === "operation_in_library";
+	return fact.module_id !== null && isInLibrary && callee?.kind === "symbol"
+		? `operation(${callee.display_name})`
+		: render(path);
 }
 
 function render(value: ValueIr | null): string {

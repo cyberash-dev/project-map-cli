@@ -1,6 +1,9 @@
 import type { Diagnostic } from "../../../core/domain/facts/diagnostic.js";
 import type { AnalysisUnit } from "../../../core/ports/analysis-unit.port.js";
-import type { DeclaredSink } from "../../../core/ports/config.port.js";
+import type {
+	DeclaredSink,
+	ModuleIdMapping,
+} from "../../../core/ports/config.port.js";
 import type {
 	ISourceParser,
 	ParsedFile,
@@ -16,6 +19,7 @@ import { type GoPackageIndex, goPackageIndex } from "../index/go/packages.js";
 import { canonicalPathIr } from "../openapi/path-grammar.js";
 import { type RecordValue, recordsOf } from "../value/record.js";
 import { splitAbsoluteUrl } from "./absolute-url.js";
+import { goConsumerHalves } from "./go-library.js";
 import {
 	constructorSummary,
 	foldGoSinkValue,
@@ -35,6 +39,7 @@ export type GoOutboundRequest = {
 	readonly unit: AnalysisUnit;
 	readonly parser: ISourceParser;
 	readonly sinks: readonly DeclaredSink[];
+	readonly moduleIds: readonly ModuleIdMapping[];
 };
 
 type Context = {
@@ -50,14 +55,16 @@ type Context = {
  * path come off the record fields the caller assigned.
  */
 export function detectGoOutbound(request: GoOutboundRequest): OutboundResult {
-	if (request.sinks.length === 0) {
+	if (request.sinks.length === 0 && request.moduleIds.length === 0) {
 		return { facts: [], diagnostics: [] };
 	}
 	const files = parseFiles(request);
 	const packages = goPackageIndex(files);
 	const modules = goModulesOf(files, goImportIndex);
 	const constructions = constructionIndex(modules, packages);
-	const facts: DraftOutboundFact[] = [];
+	const facts: DraftOutboundFact[] = [
+		...goConsumerHalves({ modules, packages, moduleIds: request.moduleIds }),
+	];
 	for (const module of modules) {
 		const context = {
 			module,

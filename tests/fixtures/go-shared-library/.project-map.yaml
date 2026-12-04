@@ -1,0 +1,21 @@
+project:
+  name: consuming-go
+  language: go
+
+repository_identity: sample/consuming-go
+
+sections: []
+
+analysis_unit:
+  sources:
+    include: ["**/*.go"]
+
+detect:
+  outbound:
+    module_ids:
+      - type: "example.com/lib/billing.Client"
+        module_id: "lib.billing"
+
+output:
+  markdown: PROJECT_MAP.md
+  facts: .project-map/facts.json

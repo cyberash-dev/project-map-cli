@@ -57,7 +57,7 @@ replaced the prior name-shaped extractors in 1.0.0.
 | Outbound, generated      | `openapi.consumes[]` modules               | —                                                |
 | Outbound, transport      | requests, aiohttp, httpx, urllib3          | —                                                |
 | Outbound, declared sink  | `detect.outbound.sinks[]`                  | `detect.outbound.sinks[]`                        |
-| Outbound, shared library | `detect.outbound.module_ids[]`             | —                                                |
+| Outbound, shared library | `detect.outbound.module_ids[]`             | `detect.outbound.module_ids[]`, consumer half    |
 
 ## Architecture
 

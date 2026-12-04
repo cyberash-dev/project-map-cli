@@ -11,6 +11,8 @@ export type GoTypeDeclaration = {
 	readonly embedded: readonly string[];
 	/** Named fields with their declared type as written in this package. */
 	readonly fields: ReadonlyMap<string, string>;
+	/** The file that declares the type: its imports are what the fields name. */
+	readonly file: string;
 };
 
 export type GoDeclarationIndex = {
@@ -42,7 +44,7 @@ export function goDeclarationIndex(
 		const root = rootOf(file.tree);
 		readSpecs(root, "const_spec", constants);
 		readSpecs(root, "var_spec", constants);
-		readTypes(root, types);
+		readTypes(root, file.relPath, types);
 		readFunctions(root, results, functions);
 		readMethods(root, methods);
 		for (const key of functions.keys()) {
@@ -98,6 +100,7 @@ function readSpecs(
 
 function readTypes(
 	root: SyntaxNode,
+	file: string,
 	into: Map<string, GoTypeDeclaration>,
 ): void {
 	for (const spec of findAll(root, (node) => node.type === "type_spec")) {
@@ -110,6 +113,7 @@ function readTypes(
 			name: name.text,
 			embedded: embeddedOf(body),
 			fields: fieldsOf(body),
+			file,
 		});
 	}
 }

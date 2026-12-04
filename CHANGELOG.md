@@ -4,6 +4,35 @@ Notable changes per release. Versions follow semver over the CLI's observable
 behaviour; the four published surfaces carry their own versions, listed under
 each release.
 
+## 3.2.0
+
+Surfaces: `project-map/cli` 3.2.0 · `project-map/map-document` 3.2.0 ·
+`project-map/detection-facts` 3.1.0 · `project-map/package` 1.0.0.
+
+### Added
+
+- **A Go service reports the calls it makes through a shared client library.**
+  A type listed in `detect.outbound.module_ids[]` by its import path and name,
+  such as `example.com/lib/billing.Client`, is now recognised in a Go unit. A
+  call `<chain>.<member>(...)` is an outbound operation when the chain starts
+  at the receiver or a parameter of the enclosing declaration, walks fields of
+  structs the unit declares, and ends at a field of that type. The fact
+  carries the `module_id` and the called member; its method and path stay
+  `unknown(operation_in_library)`, since the operation body lives in the
+  library. A chain through a local variable, a call result, a struct declared
+  outside the unit, or a locally declared interface proves nothing and yields
+  no fact.
+
+### Changed
+
+- **A shared-library row names its module and the operation it calls.** In the
+  external dependencies table, a row whose fact carries a `module_id` renders
+  `module(<module_id>)` where the destination was `unknown(...)`, and
+  `operation(<member>)` where the route was `unknown(operation_in_library)`.
+  A proven value, a row without a `module_id`, the header and the facts
+  artifact are unchanged. A document built over a configuration declaring
+  `module_ids` changes in those cells; rebuild once.
+
 ## 3.1.0
 
 Surfaces: `project-map/cli` 3.1.0 · `project-map/map-document` 3.1.0 ·

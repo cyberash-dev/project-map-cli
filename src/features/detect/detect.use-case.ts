@@ -99,6 +99,7 @@ export class DetectFactsUseCase {
 			unit: request.unit,
 			parser: this.parser,
 			sinks: request.detect.outbound.sinks,
+			moduleIds: request.detect.outbound.moduleIds,
 		});
 		const operations = finalizeOutboundFacts({
 			drafts: [...outbound.facts, ...goOutbound.facts],

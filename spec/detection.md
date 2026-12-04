@@ -5978,6 +5978,137 @@ tests_new_behavior: |
 ---
 ```
 
+```yaml
+---
+id: project-map:DLT-050
+type: Delta
+lifecycle:
+  status: approved
+  approval_record:
+    owner_role: tech-lead
+    approver_identity: cyberash
+    timestamp: 2026-12-04T11:13:52.899Z
+    change_request: read the calls a Go service makes through a shared client library
+    scope: first-time-approval
+partition_id: project-map
+title: a Go consumer emits the consumer half of a shared-library operation
+target_id: project-map:BEH-012
+kind: extend
+baseline_version: project-map:BL-001
+compatibility_action: ignore
+surface_impact:
+  - id: project-map:SUR-001
+    intended_version: "3.2.0"
+as_is: |
+  project-map:BEH-012 emits a consumer half for each call whose local
+  type identity carries a module_id. The Go analysis establishes a type
+  identity only for a receiver that claims a declared sink through
+  embedding, so a Go service that reaches another service through a
+  client type published by a shared library outside the analysis unit
+  emits no outbound fact for those calls, and its map carries no
+  external dependency.
+to_be: |
+  In a Go analysis unit a call `<chain>.<member>(...)` is a consumer
+  half where the local type identity of `<chain>` carries a module_id.
+  `<chain>` is a name followed by zero or more field selections. The
+  name is the receiver or a parameter of the enclosing function or
+  method declaration, and its type is the declared one. Each field
+  selection is read from the struct declaration the preceding type
+  names inside the unit, and yields the declared type of that field. A
+  pointer type has the identity of the type it points to.
+  The identity of the last type is its import path joined to its name
+  with a dot, the import path resolved through the imports of the file
+  that declares the name, the parameter, or the field. It carries a
+  module_id where that string equals the `type` of an entry of
+  `detect.outbound.module_ids`.
+  The half carries owner_operation as the enclosing declaration,
+  callee_operation as a symbol anchored at the member selection with
+  the member name as its display name, method and path typed
+  unknown(operation_in_library), and one destination typed
+  unknown(operation_in_library_root).
+  A chain rooted at a local variable, a package-level variable, a call
+  result, or an index expression, a field whose struct is declared
+  outside the unit, and a type declared inside the unit that wraps the
+  library type establish no identity and yield no fact.
+migration_note: |
+  A configuration declaring no `detect.outbound.module_ids` entry that
+  names a Go type emits the same facts as before. One that declares
+  such an entry gains outbound facts and an external dependencies
+  section; a consumer rebuilds once.
+tests_old_behavior: |
+  A Go unit built with an empty `detect.outbound.module_ids` emits no
+  consumer half, and a declared Go sink in the same unit still emits its
+  facts unchanged.
+tests_new_behavior: |
+  A Go fixture declaring one module_id emits a consumer half for a call
+  through a field of the method receiver, for a call through a chain of
+  two fields rooted at a parameter, and for a field of pointer type,
+  each carrying the module_id, a callee_operation named by the called
+  member, and a path typed unknown(operation_in_library). A call on a
+  local variable, a call through a field whose struct is declared
+  outside the unit, and a call on a locally declared interface emit no
+  fact.
+---
+```
+
+```yaml
+---
+id: project-map:DLT-051
+type: Delta
+lifecycle:
+  status: approved
+  approval_record:
+    owner_role: tech-lead
+    approver_identity: cyberash
+    timestamp: 2026-12-04T11:31:28.602Z
+    change_request: read the calls a Go service makes through a shared client library
+    scope: first-time-approval
+partition_id: project-map
+title: a shared-library row names its module and the operation it calls
+target_id: project-map:CTR-003
+kind: extend
+baseline_version: project-map:BL-001
+compatibility_action: ignore
+surface_impact:
+  - id: project-map:SUR-002
+    intended_version: "3.2.0"
+as_is: |
+  A row of the external dependencies table renders the method, the
+  route and the destination of an outbound operation. A half of a
+  shared-library operation under project-map:BEH-012 carries its join
+  key in `module_id` and `callee_operation`, which the table does not
+  render, so a consumer half reads `unknown(operation_in_library)` in
+  the route cell and `unknown(operation_in_library_root)` in the
+  destination cell: the document says a call exists and names neither
+  the library nor the operation called.
+to_be: |
+  For a row whose fact carries a non-null `module_id`, a destination
+  cell that renders `unknown(<reason>)` under the present rule renders
+  `module(<module_id>)` instead, and a route cell that renders
+  `unknown(operation_in_library)` renders `operation(<display_name>)`
+  where `callee_operation` is a symbol, `display_name` being that
+  symbol's own.
+  A cell holding a proven value, a row whose `module_id` is null, the
+  method cell, the header, and the order of rows are unchanged. The
+  artifact project-map:GA-002 emits is unchanged: the reasons stay on
+  the fact.
+migration_note: |
+  A document built over a configuration declaring
+  `detect.outbound.module_ids` changes in the route and destination
+  cells of its shared-library rows; a consumer rebuilds once. No other
+  document changes.
+tests_old_behavior: |
+  A row whose fact carries no module_id still renders its unresolved
+  route and destination as `unknown(<reason>)`, and a shared-library
+  row whose route was proven keeps the proven route.
+tests_new_behavior: |
+  A consumer-half row renders `operation(<member>)` in the route cell
+  and `module(<module_id>)` in the destination cell; a library-half row
+  with a proven route and an unbound target renders the proven route
+  beside `module(<module_id>)`.
+---
+```
+
 ---
 
 ## 16. Implementation bindings
