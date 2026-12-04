@@ -23,6 +23,11 @@ Surfaces: `project-map/cli` 3.2.0 · `project-map/map-document` 3.2.0 ·
   outside the unit, or a locally declared interface proves nothing and yields
   no fact.
 
+- **`build --facts <path>` writes the facts artifact where the caller asks.**
+  The path is resolved against the working directory and replaces
+  `output.facts` for that run, so a tool can read the facts of a repository
+  whose configuration declares none, without editing that configuration.
+
 ### Changed
 
 - **A shared-library row names its module and the operation it calls.** In the

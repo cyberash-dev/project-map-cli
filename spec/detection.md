@@ -6109,6 +6109,55 @@ tests_new_behavior: |
 ---
 ```
 
+```yaml
+---
+id: project-map:DLT-052
+type: Delta
+lifecycle:
+  status: approved
+  approval_record:
+    owner_role: tech-lead
+    approver_identity: cyberash
+    timestamp: 2026-12-04T11:39:25.614Z
+    change_request: the build command takes the facts path on the command line
+    scope: first-time-approval
+partition_id: project-map
+title: the build command takes the facts path on the command line
+target_id: project-map:CTR-001
+kind: extend
+baseline_version: project-map:BL-001
+compatibility_action: ignore
+surface_impact:
+  - id: project-map:SUR-001
+    intended_version: "3.2.0"
+as_is: |
+  `build` overrides the markdown path with `--out <path>` and the JSON
+  path with `--json [path]`. The facts artifact is written only where
+  the configuration declares `output.facts`, so a caller that needs the
+  artifact of a repository whose configuration leaves `output.facts`
+  null has to edit that configuration or copy it elsewhere, and a copy
+  resolves every relative path of the document against the wrong
+  directory.
+to_be: |
+  `build` accepts `--facts <path>`. The path is resolved against the
+  current working directory and replaces `output.facts` for that run:
+  the artifact and its sidecar are written there under the rules that
+  govern a declared `output.facts`. Without the flag the configuration
+  decides, as before. Under `--check` the flag names the artifact the
+  run compares against and nothing is written.
+migration_note: |
+  The command gains an optional flag. No existing invocation changes.
+tests_old_behavior: |
+  A build without the flag over a configuration whose `output.facts` is
+  null writes no facts artifact.
+tests_new_behavior: |
+  A build with `--facts <path>` over a configuration whose
+  `output.facts` is null writes the artifact and its sidecar at that
+  path, and writes nothing at the path a configuration would have
+  declared.
+---
+```
+
 ---
 
 ## 16. Implementation bindings

@@ -89,6 +89,7 @@ type BuildOptions = {
 	readonly out?: string;
 	readonly only?: string;
 	readonly json?: string | boolean;
+	readonly facts?: string;
 	readonly check: boolean;
 	readonly strict: boolean;
 	readonly verbose: boolean;
@@ -172,6 +173,7 @@ function registerBuildCommand(program: Command): void {
 		.option("--out <path>", "override output path")
 		.option("--only <sections>", "comma-separated section IDs to include")
 		.option("--json [path]", "also emit JSON output (path optional)")
+		.option("--facts <path>", "override the facts artifact path")
 		.option(
 			"--check",
 			"write nothing; exit 1 on drift, 3 on a fingerprint mismatch, 4 on a mandatory diagnostic",
@@ -228,7 +230,7 @@ async function build(opts: BuildOptions): Promise<void> {
 			return;
 		}
 		const effectiveConfig = applyOnly(
-			applyOutputOverrides(config, opts.out, opts.json),
+			applyOutputOverrides(config, opts),
 			opts.only,
 		);
 		const useCase = buildUseCase(container, effectiveConfig);
@@ -680,17 +682,20 @@ function applyOutputOverrides(
 		ReturnType<ReturnType<typeof createContainer>["configLoader"]["load"]>
 	> &
 		object,
-	outArg: string | undefined,
-	jsonArg: string | boolean | undefined,
+	{ out: outArg, json: jsonArg, facts: factsArg }: BuildOptions,
 ): typeof cfg {
 	const markdown = outArg ?? cfg.output.markdown;
+	const facts =
+		factsArg === undefined
+			? cfg.output.facts
+			: path.resolve(process.cwd(), factsArg);
 	let json: string | null = cfg.output.json;
 	if (jsonArg === true) {
 		json = "project-map.json";
 	} else if (typeof jsonArg === "string") {
 		json = jsonArg;
 	}
-	return { ...cfg, output: { markdown, json, facts: cfg.output.facts } };
+	return { ...cfg, output: { markdown, json, facts } };
 }
 
 function applyOnly<T extends { sections: readonly SectionId[] }>(
