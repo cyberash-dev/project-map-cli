@@ -1,0 +1,21 @@
+project:
+  name: own-port
+  language: go
+
+repository_identity: sample/own-port
+
+sections: []
+
+analysis_unit:
+  sources:
+    include: ["**/*.go"]
+
+detect:
+  outbound:
+    module_ids:
+      - type: "example.com/own-port/service.DescriptorIssuer"
+        module_id: "svc.descriptors"
+
+output:
+  markdown: PROJECT_MAP.md
+  facts: .project-map/facts.json

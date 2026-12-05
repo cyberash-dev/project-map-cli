@@ -219,10 +219,18 @@ function moduleIdOf(
 	for (const field of reached.fields) {
 		type = type === null ? null : fieldType(type, field, request);
 	}
-	const identity = type === null ? null : identityOf(type);
+	if (type === null) {
+		return null;
+	}
+	const identity = identityOf(type);
+	const local = localIdentityOf(type);
 	return (
-		request.moduleIds.find((mapping) => mapping.type === identity)?.moduleId ??
-		null
+		request.moduleIds.find(
+			(mapping) =>
+				mapping.type === identity ||
+				(local !== null &&
+					(mapping.type === local || mapping.type.endsWith(`/${local}`))),
+		)?.moduleId ?? null
 	);
 }
 
@@ -260,6 +268,15 @@ function identityOf(type: TypeRef): string | null {
 	const { qualifier, bare } = splitType(type.text);
 	const importPath = qualifier === null ? null : type.imports.pathOf(qualifier);
 	return importPath === null ? null : `${importPath}.${bare}`;
+}
+
+/**
+ * `<directory>.<Type>` of a type the unit itself declares: it has no import
+ * path of its own, so a configured type names it by the end of its path.
+ */
+function localIdentityOf(type: TypeRef): string | null {
+	const { qualifier, bare } = splitType(type.text);
+	return qualifier === null ? `${type.directory}.${bare}` : null;
 }
 
 function splitType(text: string): {

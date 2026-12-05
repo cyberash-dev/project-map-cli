@@ -6267,6 +6267,55 @@ tests_new_behavior: |
 ---
 ```
 
+```yaml
+---
+id: project-map:DLT-055
+type: Delta
+lifecycle:
+  status: proposed
+partition_id: project-map
+title: a module id names a client type the Go unit itself declares
+target_id: project-map:BEH-012
+kind: extend
+baseline_version: project-map:BL-001
+compatibility_action: ignore
+surface_impact:
+  - id: project-map:SUR-001
+    intended_version: "3.3.0"
+as_is: |
+  project-map:DLT-050 gives a Go type an identity only through an import
+  path, and states that a type declared inside the unit establishes no
+  identity. A service that declares the port of an outside system next
+  to the code calling it, an interface in the same package as the
+  struct whose field it types, therefore cannot name that port in
+  `detect.outbound.module_ids`, and its calls to that system emit no
+  fact.
+to_be: |
+  In a Go analysis unit, where the last type of a chain of
+  project-map:DLT-050 is written without a package qualifier, its
+  identity is `<directory>.<Type>`, `<directory>` being the directory,
+  relative to the unit root, of the package that declares the name, the
+  parameter or the field. That identity carries a module_id where the
+  `type` of an entry of `detect.outbound.module_ids` equals it or ends
+  with `/` followed by it. A qualified type resolves exactly as
+  project-map:DLT-050 states.
+migration_note: |
+  A configuration whose module ids name only types with an import path
+  emits the same facts as before. An entry naming a type the unit
+  declares gains the consumer halves of the calls on it; a consumer
+  rebuilds once.
+tests_old_behavior: |
+  The obligation of project-map:DLT-050 keeps a call on a locally
+  declared interface that no entry names emitting no fact.
+tests_new_behavior: |
+  A Go fixture whose entry names an interface by the import path of the
+  package declaring it emits a consumer half for a call through a field
+  of that package typed by the interface without a qualifier, carrying
+  the module_id and the called member; an interface of the same name
+  declared in another package of the unit emits no fact.
+---
+```
+
 ---
 
 ## 16. Implementation bindings
