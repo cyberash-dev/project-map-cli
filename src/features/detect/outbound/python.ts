@@ -549,7 +549,7 @@ function helperCallBehind(
 	if (pathNode === null || via === null || pathNode.type !== "identifier") {
 		return pathNode;
 	}
-	const bound = localBinding(site.call, pathNode.text);
+	const bound = soleBindingBefore(site.call, pathNode.text);
 	const callee = bound?.childForFieldName("function") ?? null;
 	if (bound === null || callee === null || callee.type !== "attribute") {
 		return pathNode;
@@ -857,6 +857,29 @@ function localBinding(node: SyntaxNode, name: string): SyntaxNode | null {
 		cursor = cursor.parent;
 	}
 	return null;
+}
+
+/** The call a name is bound to, where the function binds it once and before `node`. */
+function soleBindingBefore(node: SyntaxNode, name: string): SyntaxNode | null {
+	let scope: SyntaxNode | null | undefined = node.parent;
+	while (scope && scope.type !== "function_definition") {
+		scope = scope.parent;
+	}
+	if (!scope) {
+		return null;
+	}
+	const bindings = findAll(
+		scope,
+		(child) =>
+			(child.type === "assignment" || child.type === "augmented_assignment") &&
+			child.childForFieldName("left")?.text === name,
+	);
+	const value = bindings[0]?.childForFieldName("right") ?? null;
+	const isSoleEarlierCall =
+		bindings.length === 1 &&
+		value?.type === "call" &&
+		value.endIndex <= node.startIndex;
+	return isSoleEarlierCall ? value : null;
 }
 
 function bindingIn(scope: SyntaxNode, name: string): SyntaxNode | null {

@@ -36,6 +36,15 @@ describe("a Go sink declared on a type the unit itself declares", () => {
 	});
 
 	/* @covers project-map:DLT-053 */
+	it("reads an escaped percent sign as itself and an indexed verb as a hole", async () => {
+		const operations = await operationsOf(workspace.dir);
+
+		expect(
+			operations.find((entry) => entry.owner === "Client.GetDiscount"),
+		).toMatchObject({ path: "/api/v1/orders/{}/discount/100%" });
+	});
+
+	/* @covers project-map:DLT-053 */
 	it("keeps a format that is not a literal and a verb that is not a constant typed unknown", async () => {
 		const operations = await operationsOf(workspace.dir);
 
@@ -54,6 +63,7 @@ describe("a Go sink declared on a type the unit itself declares", () => {
 		expect(operations.map((entry) => entry.owner).sort()).toEqual([
 			"Client.CreateOrder",
 			"Client.Dynamic",
+			"Client.GetDiscount",
 			"Client.GetOrder",
 		]);
 	});

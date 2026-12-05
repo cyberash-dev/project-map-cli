@@ -201,7 +201,7 @@ export function foldGoSinkValue(
 }
 
 const HTTP_VERB_CONSTANT = /^Method(Get|Head|Post|Put|Patch|Delete|Options)$/;
-const FORMAT_VERB = /%[-+# 0]*\d*(?:\.\d+)?[sdvq]/g;
+const FORMAT_VERB = /%(?:%|[-+# 0]*(?:\[\d+\])?\d*(?:\.\d+)?[sdvq])/g;
 
 /**
  * The two standard-library forms a request is ordinarily written with: a verb
@@ -236,7 +236,12 @@ function standardLibraryValue(
 		node.childForFieldName("arguments")?.namedChildren[0] ?? null,
 	);
 	return format.kind === "literal"
-		? { kind: "literal", value: format.value.replace(FORMAT_VERB, "{}") }
+		? {
+				kind: "literal",
+				value: format.value.replace(FORMAT_VERB, (verb) =>
+					verb === "%%" ? "%" : "{}",
+				),
+			}
 		: null;
 }
 

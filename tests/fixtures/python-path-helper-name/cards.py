@@ -21,3 +21,13 @@ class CardsClient(AbstractInteractionClient):
     async def by_foreign_instance(self, other):
         url = other.endpoint_url('/api/v1/foreign')
         return await self.get(interaction_method='by_foreign_instance', url=url)
+
+    async def rebound(self, card_id):
+        url = self.endpoint_url('/api/v1/first')
+        url = card_url(card_id)
+        return await self.get(interaction_method='rebound', url=url)
+
+    async def bound_after_the_call(self, card_id):
+        response = await self.get(interaction_method='bound_after_the_call', url=url)
+        url = self.endpoint_url('/api/v1/late')
+        return response

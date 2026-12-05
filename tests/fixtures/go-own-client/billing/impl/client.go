@@ -34,6 +34,14 @@ func (c *Client) CreateOrder(ctx context.Context) ([]byte, error) {
 	return c.makeRequest(ctx, r, true)
 }
 
+func (c *Client) GetDiscount(ctx context.Context, orderID string) ([]byte, error) {
+	r := transport.Request{
+		APIMethod: fmt.Sprintf("/api/v1/orders/%[1]s/discount/100%%", orderID),
+		Method:    http.MethodGet,
+	}
+	return c.makeRequest(ctx, r, false)
+}
+
 func (c *Client) Dynamic(ctx context.Context, format string, id int) ([]byte, error) {
 	r := transport.Request{
 		APIMethod: fmt.Sprintf(format, id),
