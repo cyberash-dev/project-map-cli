@@ -4,6 +4,38 @@ Notable changes per release. Versions follow semver over the CLI's observable
 behaviour; the four published surfaces carry their own versions, listed under
 each release.
 
+## 3.3.0
+
+Surfaces: `project-map/cli` 3.3.0 · `project-map/map-document` 3.2.0 ·
+`project-map/detection-facts` 3.1.0 · `project-map/package` 1.0.0.
+
+### Added
+
+- **A Go sink can name a type the unit itself declares.** The `base_type` of
+  a `detect.outbound.sinks[]` entry now also claims a receiver type declared
+  in the analysis unit, written as `<directory>.<Type>` or by its import
+  path. A client that sends every request through its own wrapper method,
+  holding the transport in a field, reports its operations this way.
+
+- **A Go request is read from a composite literal.** A record bound to
+  `pkg.Request{Path: ..., Method: ...}` resolves like one built by a
+  constructor call. A verb written as `http.MethodGet` folds to `GET`, and a
+  path rendered by `fmt.Sprintf` from a literal format folds to that format
+  with each `%s`, `%d`, `%v` and `%q` verb as a `{}` hole.
+
+- **`path_via` follows a local name in Python.** A path handed to a sink as a
+  name the function assigns once, before the call, to the declared helper on
+  the sink's own instance, such as `url = self.endpoint_url('/v1/cards')`,
+  resolves to the helper's argument.
+
+- **A module id can name a client type the Go unit declares.** An entry of
+  `detect.outbound.module_ids[]` whose `type` is `<directory>.<Type>`, or an
+  import path ending with it, gives a module id to calls on a field typed by
+  an interface or struct of the same unit, written without a package
+  qualifier.
+
+A configuration that uses none of these emits the same facts as under 3.2.0.
+
 ## 3.2.0
 
 Surfaces: `project-map/cli` 3.2.0 · `project-map/map-document` 3.2.0 ·

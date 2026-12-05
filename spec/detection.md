@@ -6163,7 +6163,13 @@ tests_new_behavior: |
 id: project-map:DLT-053
 type: Delta
 lifecycle:
-  status: proposed
+  status: approved
+  approval_record:
+    owner_role: tech-lead
+    approver_identity: cyberash
+    timestamp: 2026-12-05T12:59:28.047Z
+    change_request: a Go sink names a type the unit declares, and its request is read from a composite literal
+    scope: first-time-approval
 partition_id: project-map
 title: a Go sink names a type the unit declares, and its request is read from a composite literal
 target_id: project-map:BEH-011
@@ -6196,8 +6202,9 @@ to_be: |
   and Options, folds to the literal upper-case verb.
   A call `<pkg>.Sprintf(<format>, ...)` whose qualifier resolves to the
   import `fmt` and whose first argument folds to a literal folds to that
-  literal with every formatting verb of the kinds s, d, v and q replaced
-  by `{}`. A format that does not fold to a literal stays
+  literal with every formatting verb of the kinds s, d, v and q, with or
+  without an argument index, replaced by `{}`, and every `%%` replaced
+  by `%`. A format that does not fold to a literal stays
   unknown(dynamic).
 migration_note: |
   A configuration whose sinks name only types declared outside the unit
@@ -6217,7 +6224,8 @@ tests_new_behavior: |
   path rendered by fmt.Sprintf from a literal format with two %s verbs
   and http.MethodGet resolves to GET and the path with two `{}` holes; a
   format that is a parameter and a verb returned by a function stay
-  unknown(dynamic); another type of the same package with a member of
+  unknown(dynamic); a format holding `%[1]s` and `%%` resolves to a
+  path with one `{}` hole and one percent sign; another type of the same package with a member of
   the same name emits no fact.
 ---
 ```
@@ -6227,7 +6235,13 @@ tests_new_behavior: |
 id: project-map:DLT-054
 type: Delta
 lifecycle:
-  status: proposed
+  status: approved
+  approval_record:
+    owner_role: tech-lead
+    approver_identity: cyberash
+    timestamp: 2026-12-05T12:59:28.165Z
+    change_request: path_via reads the helper call a local name was bound to
+    scope: first-time-approval
 partition_id: project-map
 title: path_via reads the helper call a local name was bound to
 target_id: project-map:CTR-005
@@ -6245,7 +6259,8 @@ as_is: |
   unknown(dynamic) although its literal is written in the same function.
 to_be: |
   In a Python analysis unit, where the node a `path_arg` selector
-  reaches is a name, and the enclosing function binds that name to a
+  reaches is a name, and the enclosing function assigns that name
+  exactly once, in a statement that ends before the sink call, to a
   call whose member name equals `path_via.member` and whose receiver is
   the sink's own instance, `path_via` applies to that call exactly as
   project-map:DLT-012 applies it to a call reached directly. A name
@@ -6263,7 +6278,8 @@ tests_new_behavior: |
   to the helper call on the sink's own instance to the literal argument
   of that call, keeps the holes of a formatted argument, and leaves the
   path unresolved where the name was bound by another member or by the
-  helper called on another instance.
+  helper called on another instance, where the name is assigned a
+  second time, and where the helper call follows the sink call.
 ---
 ```
 
@@ -6272,7 +6288,13 @@ tests_new_behavior: |
 id: project-map:DLT-055
 type: Delta
 lifecycle:
-  status: proposed
+  status: approved
+  approval_record:
+    owner_role: tech-lead
+    approver_identity: cyberash
+    timestamp: 2026-12-05T12:59:28.287Z
+    change_request: a module id names a client type the Go unit itself declares
+    scope: first-time-approval
 partition_id: project-map
 title: a module id names a client type the Go unit itself declares
 target_id: project-map:BEH-012

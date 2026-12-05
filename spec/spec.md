@@ -437,7 +437,7 @@ lifecycle:
     scope: first-time-approval
 partition_id: project-map
 name: project-map/cli
-version: "3.2.0"
+version: "3.3.0"
 boundary_type: cli
 members:
   - project-map:CTR-001
