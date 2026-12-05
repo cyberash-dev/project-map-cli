@@ -60,11 +60,14 @@ describe("a path handed to a Python sink as a local name bound to the path helpe
 	it.each([
 		["CardsClient.rebound", "/api/v1/first"],
 		["CardsClient.bound_after_the_call", "/api/v1/late"],
-	])("stays unknown for %s, whose name the helper call does not reach", async (owner, helperPath) => {
-		const operations = await operationsOf(workspace.dir);
+	])(
+		"stays unknown for %s, whose name the helper call does not reach",
+		async (owner, helperPath) => {
+			const operations = await operationsOf(workspace.dir);
 
-		expect(
-			operations.find((entry) => entry.owner === owner)?.path,
-		).not.toBe(helperPath);
-	});
+			expect(operations.find((entry) => entry.owner === owner)?.path).not.toBe(
+				helperPath,
+			);
+		},
+	);
 });
