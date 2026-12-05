@@ -1,0 +1,24 @@
+project:
+  name: own-client
+  language: go
+
+repository_identity: sample/own-client
+
+sections: []
+
+analysis_unit:
+  sources:
+    include: ["**/*.go"]
+
+detect:
+  outbound:
+    sinks:
+      - base_type: "example.com/own-client/billing/impl.Client"
+        call: [makeRequest]
+        path_arg: [{ kind: arg, selector: 1 }, { kind: field, selector: APIMethod }]
+        method: [{ kind: arg, selector: 1 }, { kind: field, selector: Method }]
+        target: { kind: arg, selector: 1 }
+
+output:
+  markdown: PROJECT_MAP.md
+  facts: .project-map/facts.json

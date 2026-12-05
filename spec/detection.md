@@ -6158,6 +6158,115 @@ tests_new_behavior: |
 ---
 ```
 
+```yaml
+---
+id: project-map:DLT-053
+type: Delta
+lifecycle:
+  status: proposed
+partition_id: project-map
+title: a Go sink names a type the unit declares, and its request is read from a composite literal
+target_id: project-map:BEH-011
+kind: extend
+baseline_version: project-map:BL-001
+compatibility_action: ignore
+surface_impact:
+  - id: project-map:SUR-001
+    intended_version: "3.3.0"
+as_is: |
+  A Go method claims a declared sink only through an ancestor with an
+  import origin, that is, through a type it embeds from another package.
+  A client that holds its transport in a named field and sends through
+  its own wrapper method claims no sink, so a shared client library
+  written that way emits no outbound fact. The record a sending member
+  takes is read only from a constructor call, a verb written as a
+  constant of net/http is outside the unit, and a path rendered by
+  fmt.Sprintf is a call the fold cannot read, so each of the three is
+  typed unknown.
+to_be: |
+  The `base_type` of a `detect.outbound.sinks[]` entry also claims the
+  receiver type of a method where that type is declared in the analysis
+  unit and `base_type` equals `<directory>.<Type>` or ends with
+  `/<directory>.<Type>`, `<directory>` being the directory of the
+  declaring package relative to the unit root.
+  A local name bound to a composite literal is a record whose fields are
+  the keyed elements of that literal.
+  A selector `<pkg>.Method<Verb>` whose qualifier resolves to the import
+  `net/http`, `<Verb>` being one of Get, Head, Post, Put, Patch, Delete
+  and Options, folds to the literal upper-case verb.
+  A call `<pkg>.Sprintf(<format>, ...)` whose qualifier resolves to the
+  import `fmt` and whose first argument folds to a literal folds to that
+  literal with every formatting verb of the kinds s, d, v and q replaced
+  by `{}`. A format that does not fold to a literal stays
+  unknown(dynamic).
+migration_note: |
+  A configuration whose sinks name only types declared outside the unit
+  emits the same sinks as before; where such a sink already matched, a
+  request built from a composite literal, a net/http verb constant or a
+  literal fmt.Sprintf format now resolves instead of being typed
+  unknown. A consumer rebuilds once.
+tests_old_behavior: |
+  The existing Go outbound fixtures, whose sinks are claimed through
+  embedding and whose records come from constructor calls, emit the same
+  facts.
+tests_new_behavior: |
+  A Go fixture whose client holds its transport in a named field and
+  declares the sink on the client type itself emits one fact per call of
+  the wrapper member: a request bound to a composite literal with a
+  literal path and http.MethodPost resolves to POST and that path; a
+  path rendered by fmt.Sprintf from a literal format with two %s verbs
+  and http.MethodGet resolves to GET and the path with two `{}` holes; a
+  format that is a parameter and a verb returned by a function stay
+  unknown(dynamic); another type of the same package with a member of
+  the same name emits no fact.
+---
+```
+
+```yaml
+---
+id: project-map:DLT-054
+type: Delta
+lifecycle:
+  status: proposed
+partition_id: project-map
+title: path_via reads the helper call a local name was bound to
+target_id: project-map:CTR-005
+kind: extend
+baseline_version: project-map:BL-001
+compatibility_action: ignore
+surface_impact:
+  - id: project-map:SUR-001
+    intended_version: "3.3.0"
+as_is: |
+  project-map:DLT-012 applies `path_via` to the AST node a `path_arg`
+  selector reaches. Where the sending call is handed a local name and
+  the name was bound to the helper call on a line above, the selector
+  reaches the name, the helper is not recognized, and the path is typed
+  unknown(dynamic) although its literal is written in the same function.
+to_be: |
+  In a Python analysis unit, where the node a `path_arg` selector
+  reaches is a name, and the enclosing function binds that name to a
+  call whose member name equals `path_via.member` and whose receiver is
+  the sink's own instance, `path_via` applies to that call exactly as
+  project-map:DLT-012 applies it to a call reached directly. A name
+  bound to any other expression resolves as before.
+migration_note: |
+  A sink declaring no `path_via` and a call handed the helper call
+  directly emit the same facts as before. A call handed a name bound to
+  the helper call gains a resolved path; a consumer rebuilds once.
+tests_old_behavior: |
+  The existing obligation of project-map:DLT-012 keeps a helper call
+  handed directly folding to its argument, and a call to the named
+  member on a receiver that is not the sink's instance not folded.
+tests_new_behavior: |
+  A sink declaring `path_via` folds a path handed as a local name bound
+  to the helper call on the sink's own instance to the literal argument
+  of that call, keeps the holes of a formatted argument, and leaves the
+  path unresolved where the name was bound by another member or by the
+  helper called on another instance.
+---
+```
+
 ---
 
 ## 16. Implementation bindings

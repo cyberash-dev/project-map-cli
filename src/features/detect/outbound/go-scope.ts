@@ -21,6 +21,8 @@ export type GoModule = {
 export type GoAncestor = {
 	readonly name: string;
 	readonly origin: string | null;
+	/** `<directory>.<Type>` of a type the unit declares, which has no import origin. */
+	readonly local: string | null;
 	readonly declared: boolean;
 };
 
@@ -61,7 +63,12 @@ function walk(
 	}
 	seen.add(key);
 	const declared = target?.declarations.typeOf(bare) ?? null;
-	found.push({ name: bare, origin, declared: declared !== null });
+	found.push({
+		name: bare,
+		origin,
+		local: qualifier === null ? `${module.directory}.${bare}` : null,
+		declared: declared !== null,
+	});
 	if (declared === null || target === null) {
 		return;
 	}
@@ -113,7 +120,11 @@ export function goOriginClaims(
 ): boolean {
 	return ancestors.some(
 		(ancestor) =>
-			ancestor.origin !== null && goOriginMatches(baseType, ancestor.origin),
+			(ancestor.origin !== null &&
+				goOriginMatches(baseType, ancestor.origin)) ||
+			(ancestor.local !== null &&
+				(baseType === ancestor.local ||
+					baseType.endsWith(`/${ancestor.local}`))),
 	);
 }
 
@@ -176,6 +187,10 @@ export function foldGoSinkValue(
 	if (direct.kind !== "unknown") {
 		return direct;
 	}
+	const standard = standardLibraryValue(node, context);
+	if (standard !== null) {
+		return standard;
+	}
 	const bound = constantOf(node, context);
 	if (bound === null) {
 		return direct;
@@ -183,6 +198,46 @@ export function foldGoSinkValue(
 	return depth >= MAX_CONSTANT_EDGES
 		? { kind: "unknown", reason: "depth_exceeded" }
 		: foldGoSinkValue(bound, context, depth + 1);
+}
+
+const HTTP_VERB_CONSTANT = /^Method(Get|Head|Post|Put|Patch|Delete|Options)$/;
+const FORMAT_VERB = /%[-+# 0]*\d*(?:\.\d+)?[sdvq]/g;
+
+/**
+ * The two standard-library forms a request is ordinarily written with: a verb
+ * constant of net/http, and a path rendered by fmt.Sprintf from a literal
+ * format, whose verbs become holes.
+ */
+function standardLibraryValue(
+	node: SyntaxNode,
+	context: GoFoldContext,
+): ValueIr | null {
+	const callee =
+		node.type === "call_expression" ? node.childForFieldName("function") : node;
+	if (callee === null || callee.type !== "selector_expression") {
+		return null;
+	}
+	const operand = callee.childForFieldName("operand");
+	const member = callee.childForFieldName("field")?.text ?? "";
+	const origin =
+		operand?.type === "identifier"
+			? context.module.imports.pathOf(operand.text)
+			: null;
+	if (node.type !== "call_expression") {
+		const verb = HTTP_VERB_CONSTANT.exec(member);
+		return origin === "net/http" && verb !== null
+			? { kind: "literal", value: (verb[1] ?? "").toUpperCase() }
+			: null;
+	}
+	if (origin !== "fmt" || member !== "Sprintf") {
+		return null;
+	}
+	const format = foldGoValue(
+		node.childForFieldName("arguments")?.namedChildren[0] ?? null,
+	);
+	return format.kind === "literal"
+		? { kind: "literal", value: format.value.replace(FORMAT_VERB, "{}") }
+		: null;
 }
 
 function constantOf(
@@ -279,6 +334,12 @@ export function constructorSummary(
 	value: SyntaxNode,
 	context: GoFoldContext,
 ): ConstructorSummary {
+	if (value.type === "composite_literal") {
+		return {
+			fields: keyedFieldsOf(value),
+			directory: context.module.directory,
+		};
+	}
 	const found = calledFunction(value, context);
 	const body = found?.declaration.childForFieldName("body") ?? null;
 	if (body === null || found === null) {

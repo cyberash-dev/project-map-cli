@@ -359,7 +359,11 @@ function declaredTier(
 			diagnosticSite(site, context, "selector_unresolved"),
 		);
 	}
-	const composed = throughPathVia(pathNode, match, context.consumed);
+	const composed = throughPathVia(
+		helperCallBehind(pathNode, site, match),
+		match,
+		context.consumed,
+	);
 	const join = libraryHalfKey(site, context);
 	const destinations = destinationsOf(site, match, context);
 	return outboundDraft({
@@ -530,6 +534,30 @@ function throughPathVia(
 	return (
 		pathNode.childForFieldName("arguments")?.namedChildren[via.arg] ?? null
 	);
+}
+
+/**
+ * A path handed over as a local name is the helper call that bound the name,
+ * when that call is the declared `path_via` member on the sink's own instance.
+ */
+function helperCallBehind(
+	pathNode: SyntaxNode | null,
+	site: CallSite,
+	match: ReturnType<typeof sinkMatchOf>,
+): SyntaxNode | null {
+	const via = match?.sink.pathVia ?? null;
+	if (pathNode === null || via === null || pathNode.type !== "identifier") {
+		return pathNode;
+	}
+	const bound = localBinding(site.call, pathNode.text);
+	const callee = bound?.childForFieldName("function") ?? null;
+	if (bound === null || callee === null || callee.type !== "attribute") {
+		return pathNode;
+	}
+	const isHelper =
+		callee.childForFieldName("attribute")?.text === via.member &&
+		callee.childForFieldName("object")?.text === "self";
+	return isHelper ? bound : pathNode;
 }
 
 /** Bounds one proof path of project-map:CTR-007 to three def-use edges. */
